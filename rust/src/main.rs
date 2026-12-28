@@ -4,6 +4,7 @@
  # gaucho - conquer mobile private server
  ·············*/
 
+pub mod config;
 mod data;
 mod hero;
 mod net;
@@ -18,10 +19,19 @@ use tokio::net::TcpListener;
 #[tokio::main]
 async fn main() {
     let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
-    let binds = env("CQ2_BIND_HOST", "127.0.0.1");
+    let binds = env("CQ2_BIND_HOST", "0.0.0.0");
     let game_host = std::env::var("CQ2_GAME_HOST").ok();
     let (acc_port, game_port) = (env("CQ2_ACCOUNT_PORT", "8020"), env("CQ2_GAME_PORT", "5816"));
     let http_port = env("CQ2_HTTP_PORT", "9528");
+
+    println!(
+        "=== {} ===\n[CONFIG] EXP: {}x | Gold: {}x | GM: {} | Safe Maps: {:?}",
+        config::server_name(),
+        config::exp_rate(),
+        config::gold_rate(),
+        env("CQ2_GM", config::DEFAULT_GM_LIST),
+        config::SAFE_MAPS
+    );
 
     let dir = env("CQ2_DATA", "../data");
     let data = data::Data::load(Path::new(&dir));
@@ -42,7 +52,7 @@ async fn main() {
             async move { TcpListener::bind(&addr).await.unwrap_or_else(|e| panic!("bind {addr}: {e}")) }
         };
         let (acc, game, http) = (bind(&acc_port).await, bind(&game_port).await, bind(&http_port).await);
-        println!("[OK] {host}: account {acc_port}, game {game_port}, login {http_port}");
+        println!("[OK] {host}: account {acc_port}, game {game_port}, login/admin {http_port}");
         tasks.push(tokio::spawn(net::account(acc, game_host.clone(), tokens.clone())));
         tasks.push(tokio::spawn(net::game(game, tx.clone(), cids.clone())));
         tasks.push(tokio::spawn(net::http(http, tx.clone())));

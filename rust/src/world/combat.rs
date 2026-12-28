@@ -44,7 +44,14 @@ impl World {
     }
 
     pub(super) fn can_pk(&self, cid: u64, tc: u64) -> bool {
-        cid != tc && may_pk(&self.players[&cid], &self.players[&tc], Instant::now())
+        if cid == tc {
+            return false;
+        }
+        let a = &self.players[&cid];
+        if crate::config::is_safe_map(a.h.map) {
+            return false;
+        }
+        may_pk(a, &self.players[&tc], Instant::now())
     }
 
     pub(super) fn pk_hit(&mut self, cid: u64, tc: u64) {
@@ -135,7 +142,8 @@ impl World {
         }
         let pid = self.players[&cid].h.id;
         let t = &self.d.monsters[&self.mobs[i].typ];
-        let reward = (t.level as u64 * 8 + t.life as u64 / 3).max(1);
+        let base_reward = (t.level as u64 * 8 + t.life as u64 / 3).max(1);
+        let reward = base_reward.saturating_mul(crate::config::exp_rate());
         if !self.mobs[i].guard {
             self.mobs[i].ai = Ai::Chase(pid);
         }

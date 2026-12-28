@@ -47,11 +47,20 @@ const ECHO_EMPTY: [u16; 6] = [0x288f, 0x28b1, 0x286d, 0x286b, 0x2847, 0x2803];
 const ECHO_BODY: [u16; 6] = [0x2799, 0x27b3, 0x044c, 0x2798, 0x28a4, 0x27cf];
 const DIRS: [(i32, i32); 8] = [(0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1), (1, 0), (1, 1)];
 
+pub enum AdminCmd {
+    Dashboard,
+    Announce(String),
+    Kick(String),
+    Ban(String, bool),
+    GiveCps(String, u32),
+}
+
 pub enum Ev {
     Join { cid: u64, tx: Tx, addr: SocketAddr },
     Packet { cid: u64, ty: u16, body: Vec<u8> },
     Leave { cid: u64 },
     Sdk { ip: String, account: String, pass: String, register: bool, reply: tokio::sync::oneshot::Sender<Result<SdkLogin, &'static str>> },
+    Admin { key: String, cmd: AdminCmd, reply: tokio::sync::oneshot::Sender<String> },
 }
 
 struct Player {
@@ -136,7 +145,7 @@ fn ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64) & 0xffff_ffff
 }
 fn clock() -> Vec<u8> {
-    let tz: i64 = std::env::var("CQ2_TZ").ok().and_then(|v| v.parse().ok()).unwrap_or(-3);
+    let tz: i64 = std::env::var("CQ2_TZ").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
     clock_at(unix() as i64, tz)
 }
 
@@ -295,6 +304,25 @@ impl World {
                     Some(Ev::Leave { cid }) => self.leave(cid),
                     Some(Ev::Sdk { ip, account, pass, register, reply }) => {
                         let _ = reply.send(self.sdk(ip, &account, &pass, register));
+                    }
+                    Some(Ev::Admin { key, cmd, reply }) => {
+                        let notice = match cmd {
+                            AdminCmd::Dashboard => String::new(),
+                            AdminCmd::Announce(msg) => {
+                                let clean = msg.trim();
+                                if clean.is_empty() {
+                                    "Announcement cannot be empty".into()
+                                } else {
+                                    let full = format!("[{} GM] {clean}", crate::config::server_name());
+                                    self.broadcast_system(&full);
+                                    format!("Sent announcement: {full}")
+                                }
+                            }
+                            AdminCmd::Kick(target) => self.kick_player(&target),
+                            AdminCmd::Ban(target, banned) => self.ban_account(&target, banned),
+                            AdminCmd::GiveCps(target, n) => self.give_cps_to_player(&target, n),
+                        };
+                        let _ = reply.send(self.admin_dashboard_html(&key, &notice));
                     }
                     None => break,
                 },

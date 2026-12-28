@@ -188,7 +188,44 @@ pub async fn http(listener: TcpListener, world: UnboundedSender<Ev>) {
             let mut buf = vec![0u8; 4096];
             let Ok(Ok(n)) = timeout(Duration::from_secs(5), s.read(&mut buf)).await else { return };
             let req = String::from_utf8_lossy(&buf[..n]).into_owned();
-            let (path, q) = req.split_whitespace().nth(1).unwrap_or("").split_once('?').unwrap_or(("", ""));
+            let raw_target = req.split_whitespace().nth(1).unwrap_or("");
+            let (path, q) = raw_target.split_once('?').unwrap_or((raw_target, ""));
+
+            if path == "/admin" || path.starts_with("/admin/") {
+                let key = unescape(query(q, "key"));
+                if key != crate::config::admin_key() {
+                    let body = "<h1>403 Forbidden</h1><p>Invalid GM Admin Key</p>";
+                    let head = format!(
+                        "HTTP/1.1 403 Forbidden\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = s.write_all((head + body).as_bytes()).await;
+                    return;
+                }
+                let cmd = match path {
+                    "/admin/announce" => crate::world::AdminCmd::Announce(unescape(query(q, "msg"))),
+                    "/admin/kick" => crate::world::AdminCmd::Kick(unescape(query(q, "target"))),
+                    "/admin/ban" => crate::world::AdminCmd::Ban(
+                        unescape(query(q, "target")),
+                        query(q, "op") != "unban",
+                    ),
+                    "/admin/cps" => crate::world::AdminCmd::GiveCps(
+                        unescape(query(q, "target")),
+                        query(q, "n").parse::<u32>().unwrap_or(1000),
+                    ),
+                    _ => crate::world::AdminCmd::Dashboard,
+                };
+                let (reply, rx) = tokio::sync::oneshot::channel();
+                let _ = world.send(Ev::Admin { key, cmd, reply });
+                let html = rx.await.unwrap_or_else(|_| "<h1>Server busy</h1>".into());
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    html.len()
+                );
+                let _ = s.write_all((head + &html).as_bytes()).await;
+                return;
+            }
+
             let body = match path.rsplit('/').next().unwrap_or("") {
                 "login" | "register" => {
                     let (reply, rx) = tokio::sync::oneshot::channel();

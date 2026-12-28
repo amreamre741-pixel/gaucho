@@ -56,20 +56,21 @@ fn hp_potion(level: u32) -> u32 {
 
 fn loot(level: u32, rng: &mut impl Rng) -> Vec<(u32, u32)> {
     let mut out = Vec::new();
-    if rng.gen_bool(0.55) {
-        let m = rng.gen_range(level / 2 + 1..=level + 3);
+    if rng.gen_bool(0.75) {
+        let base = rng.gen_range(level / 2 + 1..=level + 3);
+        let m = base.saturating_mul(crate::config::gold_rate());
         out.push((money_type(m), m));
     }
-    if rng.gen_bool(0.06) {
+    if rng.gen_bool(0.08) {
         out.push((hp_potion(level), 0));
     }
-    if rng.gen_bool(0.03) {
+    if rng.gen_bool(0.04) {
         out.push((if level < 40 { 1001000 } else { 1001020 }, 0));
     }
-    if rng.gen_bool(0.005) {
+    if rng.gen_bool(crate::config::meteor_chance()) {
         out.push((1088001, 0));
     }
-    if rng.gen_bool(0.0002) {
+    if rng.gen_bool(crate::config::db_chance()) {
         out.push((1088000, 0));
     }
     out
@@ -189,9 +190,10 @@ mod tests {
         let rolls: Vec<_> = (0..20_000).map(|_| loot(10, &mut rng)).collect();
         let count = |f: &dyn Fn(&(u32, u32)) -> bool| rolls.iter().flatten().filter(|d| f(d)).count();
         let money = count(&|d| d.1 > 0);
-        assert!((10_000..12_000).contains(&money), "{money}");
-        assert!((60..140).contains(&count(&|d| d.0 == 1088001)));
-        assert!(rolls.iter().flatten().all(|d| d.1 == 0 || (6..=13).contains(&d.1)));
+        let gr = crate::config::gold_rate();
+        assert!((14_000..16_000).contains(&money), "{money}");
+        assert!((650..950).contains(&count(&|d| d.0 == 1088001)));
+        assert!(rolls.iter().flatten().all(|d| d.1 == 0 || (6 * gr..=13 * gr).contains(&d.1)));
         assert_eq!((count(&|d| d.0 == 1000000) > 0, count(&|d| d.0 == 1002020)), (true, 0));
         assert_eq!((money_type(9), money_type(17), money_type(150)), (1090000, 1090010, 1090020));
         let item = Item { typ: 1090010, dur: 1, count: 1, ..Item::default() };

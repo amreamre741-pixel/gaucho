@@ -222,6 +222,15 @@ impl World {
         self.players.get_mut(&cid).unwrap().ready = true;
         self.refresh_view(cid);
         self.quest_login(cid);
+        let online = self.players.values().filter(|q| q.h.id != 0).count();
+        let welcome = format!(
+            "Welcome to {}! [{}x EXP | {}x Gold | Safe Towns] - Online: {}",
+            crate::config::server_name(),
+            crate::config::exp_rate(),
+            crate::config::gold_rate(),
+            online
+        );
+        self.send(cid, 0x27c3, &talk(2005, &welcome));
     }
 
     pub(super) fn sync_attribs(&self, cid: u64) {

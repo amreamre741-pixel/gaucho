@@ -15,6 +15,7 @@ pub(super) const SDK_RES: u32 = 1123;
 #[serde(default)]
 struct Account {
     pass: String,
+    banned: bool,
 }
 
 pub struct Accounts {
@@ -26,6 +27,18 @@ impl Accounts {
     pub fn load(path: &Path) -> Accounts {
         let list = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         Accounts { path: path.to_path_buf(), list }
+    }
+
+    pub fn count(&self) -> usize {
+        self.list.len()
+    }
+
+    pub fn set_banned(&mut self, account: &str, banned: bool) -> bool {
+        let key = account.trim().to_lowercase();
+        let Some(acc) = self.list.get_mut(&key) else { return false };
+        acc.banned = banned;
+        self.save();
+        true
     }
 
     fn save(&self) {
@@ -56,13 +69,17 @@ impl World {
             return Err("Account must be 3 to 24 letters, digits or _.@-");
         }
         match self.accounts.list.get(&key) {
+            Some(a) if a.banned => {
+                println!("[ACCOUNT] {key} from {ip}: BANNED");
+                return Err("This account has been banned by GM");
+            }
             Some(a) if a.pass != digest(pass) => {
                 println!("[ACCOUNT] {key} from {ip}: wrong password");
                 return Err(if register { "That account already exists" } else { "Wrong password" });
             }
             Some(_) => {}
             None => {
-                self.accounts.list.insert(key.clone(), Account { pass: digest(pass) });
+                self.accounts.list.insert(key.clone(), Account { pass: digest(pass), banned: false });
                 self.accounts.save();
                 println!("[ACCOUNT] created {key}");
             }
