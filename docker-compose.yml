@@ -1,0 +1,13 @@
+services:
+  twin-city-legends:
+    build: .
+    container_name: twin-city-legends
+    restart: unless-stopped
+    ports:
+      - "8020:8020"
+      - "5816:5816"
+      - "9528:9528"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
