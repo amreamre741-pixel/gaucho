@@ -38,13 +38,23 @@ else
   echo ".env already exists, keeping your saved settings."
 fi
 
-# 4. Open required firewall ports if UFW is active
+# 4. Open required firewall ports (UFW + Oracle Cloud iptables)
+echo "[3/4] Opening firewall ports (22, 8020, 5816, 9528)..."
 if command -v ufw >/dev/null 2>&1; then
-  echo "[3/4] Configuring UFW firewall (22, 8020, 5816, 9528)..."
   ufw allow 22/tcp >/dev/null 2>&1 || true
   ufw allow 8020/tcp >/dev/null 2>&1 || true
   ufw allow 5816/tcp >/dev/null 2>&1 || true
   ufw allow 9528/tcp >/dev/null 2>&1 || true
+fi
+if command -v iptables >/dev/null 2>&1; then
+  for PORT in 8020 5816 9528; do
+    iptables -C INPUT -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null || \
+      iptables -I INPUT 6 -m state --state NEW -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null || \
+      iptables -I INPUT 1 -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null || true
+  done
+  if command -v netfilter-persistent >/dev/null 2>&1; then
+    netfilter-persistent save >/dev/null 2>&1 || true
+  fi
 fi
 
 # 5. Build and start container
