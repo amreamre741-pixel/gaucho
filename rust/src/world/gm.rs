@@ -83,13 +83,13 @@ impl World {
 
         let mut rows = String::new();
         if online_list.is_empty() {
-            rows.push_str("<tr><td colspan='6' style='text-align:center;color:#94a3b8;padding:18px'>No players online right now</td></tr>");
+            rows.push_str("<tr><td colspan='6' style='text-align:center;color:#94a3b8;padding:18px'>لا يوجد لاعبون متصلون حالياً</td></tr>");
         } else {
             for p in online_list {
                 rows.push_str(&format!(
-                    "<tr><td><b>{}</b><br><small style='color:#94a3b8'>{}</small></td><td>Lv.{}</td><td>{} ({},{})</td><td>{}</td><td>{}</td><td>\
-                    <a class='btn g' href='/admin/cps?key={key}&target={}&n=1000'>+1K CPs</a> \
-                    <a class='btn r' href='/admin/kick?key={key}&target={}'>Kick</a></td></tr>",
+                    "<tr><td><b>{}</b><br><small style='color:#94a3b8'>{}</small></td><td>مستوى {}</td><td>{} ({},{})</td><td>{}</td><td>{}</td><td>\
+                    <a class='btn g' href='/admin/cps?key={key}&target={}&n=1000'>+1000 CPs</a> \
+                    <a class='btn r' href='/admin/kick?key={key}&target={}'>طرد</a></td></tr>",
                     p.h.name, p.h.account, p.h.level, p.h.map, p.h.x, p.h.y, p.h.money, p.h.emoney,
                     p.h.name, p.h.name
                 ));
@@ -98,55 +98,55 @@ impl World {
         let notice_html = if notice.is_empty() {
             String::new()
         } else {
-            format!("<div class='notice'>{notice}</div>")
+            format!("<div class='notice'>✅ {notice}</div>")
         };
 
         format!(
-            "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>\
-            <title>{srv} — GM Panel</title><style>\
-            body{{margin:0;background:#090b12;color:#f8fafc;font-family:system-ui,sans-serif;padding:16px}}\
+            "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>\
+            <title>{srv} — لوحة تحكم المطور</title><style>\
+            body{{margin:0;background:#090b12;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;padding:16px}}\
             .wrap{{max-width:860px;margin:0 auto}}\
             h1{{color:#f5c451;margin:0 0 6px;font-size:22px}}\
             .sub{{color:#94a3b8;font-size:13px;margin-bottom:16px}}\
-            .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}}\
+            .grid{{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}}\
             .stat{{background:#111827;border:1px solid #293548;border-radius:12px;padding:12px;text-align:center}}\
-            .stat b{{font-size:22px;color:#f5c451;display:block}}\
+            .stat b{{font-size:22px;color:#f5c451;display:block;margin-bottom:2px}}\
             .card{{background:#111827;border:1px solid #293548;border-radius:14px;padding:14px;margin-bottom:14px}}\
             .card h2{{margin:0 0 10px;font-size:16px;color:#fde68a}}\
-            input{{background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px 12px;width:100%;box-sizing:border-box;margin-bottom:8px}}\
-            button,.btn{{background:#f5c451;color:#090b12;border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block;font-size:12px}}\
+            input{{background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:10px 12px;width:100%;box-sizing:border-box;margin-bottom:8px;font-size:14px}}\
+            button,.btn{{background:#f5c451;color:#090b12;border:none;border-radius:8px;padding:9px 14px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block;font-size:13px}}\
             .btn.r{{background:#ef4444;color:#fff}} .btn.g{{background:#10b981;color:#06281c}}\
             table{{width:100%;border-collapse:collapse;font-size:13px}}\
-            th,td{{padding:8px;border-bottom:1px solid #1e293b;text-align:left}}\
+            th,td{{padding:8px;border-bottom:1px solid #1e293b;text-align:right}}\
             th{{color:#94a3b8;font-size:12px}}\
             .notice{{background:#1e3a2f;border:1px solid #10b981;color:#a7f3d0;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-weight:700}}\
             </style></head><body><div class='wrap'>\
-            <h1>👑 {srv} — GM Dashboard</h1>\
-            <div class='sub'>GM: youcefdz · Safe Towns Enabled (No-PK) · <a style='color:#38bdf8' href='/admin?key={key}'>🔄 Refresh</a></div>\
+            <h1>👑 {srv} — لوحة تحكم المطور</h1>\
+            <div class='sub'>المطور الرئيسي: <b>youcefdz</b> · المدن الآمنة (No-PK) مفعّلة · <a style='color:#38bdf8' href='/admin?key={key}'>🔄 تحديث</a></div>\
             {notice_html}\
             <div class='grid'>\
-              <div class='stat'><b>{online_count}</b>Online Players</div>\
-              <div class='stat'><b>{total_acc}</b>Total Accounts</div>\
-              <div class='stat'><b>{exp}x</b>EXP Rate</div>\
-              <div class='stat'><b>{gold}x</b>Gold Rate</div>\
+              <div class='stat'><b>{online_count}</b>اللاعبون المتصلون</div>\
+              <div class='stat'><b>{total_acc}</b>إجمالي الحسابات</div>\
+              <div class='stat'><b>{exp}x</b>سرعة التلفيل (EXP)</div>\
+              <div class='stat'><b>{gold}x</b>مضاعف الذهب</div>\
             </div>\
-            <div class='card'><h2>📢 Global Server Announcement</h2>\
+            <div class='card'><h2>📢 بث إعلان عام لجميع اللاعبين</h2>\
               <form method='GET' action='/admin/announce'>\
                 <input type='hidden' name='key' value='{key}'>\
-                <input name='msg' placeholder='Write announcement to all online players...' required>\
-                <button type='submit'>Send Announcement</button>\
+                <input name='msg' placeholder='اكتب نص الإعلان ليظهر لكل اللاعبين داخل السيرفر...' required>\
+                <button type='submit'>إرسال الإعلان الآن 📣</button>\
               </form>\
             </div>\
-            <div class='card'><h2>👥 Online Players ({online_count})</h2>\
-              <div style='overflow-x:auto'><table><thead><tr><th>Player</th><th>Level</th><th>Map</th><th>Gold</th><th>CPs</th><th>Actions</th></tr></thead>\
+            <div class='card'><h2>👥 اللاعبون المتصلون حالياً ({online_count})</h2>\
+              <div style='overflow-x:auto'><table><thead><tr><th>اللاعب</th><th>المستوى</th><th>الخريطة</th><th>الذهب</th><th>CPs</th><th>إجراءات</th></tr></thead>\
               <tbody>{rows}</tbody></table></div>\
             </div>\
-            <div class='card'><h2>🚫 Ban / Unban Account</h2>\
+            <div class='card'><h2>🚫 حظر / فك حظر حساب</h2>\
               <form method='GET' action='/admin/ban' style='display:flex;gap:8px;flex-wrap:wrap'>\
                 <input type='hidden' name='key' value='{key}'>\
-                <input name='target' placeholder='Account name...' style='flex:1;margin:0' required>\
-                <button type='submit' name='op' value='ban' class='btn r'>Ban</button>\
-                <button type='submit' name='op' value='unban' class='btn g'>Unban</button>\
+                <input name='target' placeholder='اكتب اسم الحساب...' style='flex:1;margin:0' required>\
+                <button type='submit' name='op' value='ban' class='btn r'>🚫 حظر</button>\
+                <button type='submit' name='op' value='unban' class='btn g'>✅ فك الحظر</button>\
               </form>\
             </div>\
             </div></body></html>"
